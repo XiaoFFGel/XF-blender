@@ -491,6 +491,18 @@ void RB_body_set_xf_col_group_mask(rbRigidBody *object, int mask) // 设置 XF �
 
 /* Settings ------------------------- */
 
+void RB_body_set_type(rbRigidBody *object, int type, float mass)
+{
+  if (type == 1) {
+    RB_body_set_mass(object, 0.0f);
+    RB_body_deactivate(object);
+  }
+  else {
+    RB_body_set_mass(object, mass);
+    RB_body_activate(object);
+  }
+}
+
 void RB_body_set_collision_shape(rbRigidBody *object, rbCollisionShape *shape)
 {
   btRigidBody *body = object->body;
@@ -571,7 +583,7 @@ float RB_body_get_linear_damping(rbRigidBody *object)
 
 void RB_body_set_linear_damping(rbRigidBody *object, float value)
 {
-  RB_body_set_damping(object, value, RB_body_get_linear_damping(object));
+  RB_body_set_damping(object, value, RB_body_get_angular_damping(object));
 }
 
 float RB_body_get_angular_damping(rbRigidBody *object)
@@ -599,7 +611,8 @@ float RB_body_get_linear_sleep_thresh(rbRigidBody *object)
 
 void RB_body_set_linear_sleep_thresh(rbRigidBody *object, float value)
 {
-  RB_body_set_sleep_thresh(object, value, RB_body_get_angular_sleep_thresh(object));
+  btRigidBody *body = object->body;
+  body->setSleepingThresholds(value, body->getAngularSleepingThreshold());
 }
 
 float RB_body_get_angular_sleep_thresh(rbRigidBody *object)
@@ -610,7 +623,8 @@ float RB_body_get_angular_sleep_thresh(rbRigidBody *object)
 
 void RB_body_set_angular_sleep_thresh(rbRigidBody *object, float value)
 {
-  RB_body_set_sleep_thresh(object, RB_body_get_linear_sleep_thresh(object), value);
+  btRigidBody *body = object->body;
+  body->setSleepingThresholds(body->getLinearSleepingThreshold(), value);
 }
 
 void RB_body_set_sleep_thresh(rbRigidBody *object, float linear, float angular)
@@ -680,12 +694,19 @@ void RB_body_set_activation_state(rbRigidBody *object, int use_deactivation)
 {
   btRigidBody *body = object->body;
   if (use_deactivation) {
-    body->forceActivationState(ACTIVE_TAG);
+    body->setActivationState(ACTIVE_TAG);
   }
   else {
     body->setActivationState(DISABLE_DEACTIVATION);
   }
 }
+
+int RB_body_get_activation_state(rbRigidBody *object)
+{
+  btRigidBody *body = object->body;
+  return body->getActivationState();
+}
+
 void RB_body_activate(rbRigidBody *object)
 {
   btRigidBody *body = object->body;
